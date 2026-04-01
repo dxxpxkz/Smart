@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Smart Interior Invoice</title>
+
+<style>
+
+body{
+    font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;
+    margin:40px;
+    background:#f4f6f8;
+    color:#333;
+}
+
+.invoice-box{
+    background:white;
+    padding:50px;
+    border-radius:15px;
+    box-shadow:0 15px 25px rgba(0,0,0,0.15);
+    position:relative;
+    overflow:hidden;
+}
+
+/* Watermark */
+
+.invoice-box::before{
+    content:"SMART INTERIOR";
+    position:absolute;
+    top:45%;
+    left:10%;
+    font-size:120px;
+    color:rgba(200,200,200,0.08);
+    transform:rotate(-30deg);
+}
+
+/* Header */
+
+.header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    border-bottom:4px solid #2c3e50;
+    padding-bottom:15px;
+}
+
+.company{
+    font-size:28px;
+    font-weight:bold;
+    color:#2c3e50;
+}
+
+.invoice-title{
+    font-size:36px;
+    font-weight:bold;
+    color:#e74c3c;
+}
+
+/* Status badge */
+
+.status-badge{
+    position:absolute;
+    top:30px;
+    right:30px;
+    background:#27ae60;
+    color:white;
+    padding:10px 20px;
+    font-weight:bold;
+    border-radius:5px;
+}
+
+/* Details */
+
+.details{
+    margin-top:25px;
+    display:flex;
+    justify-content:space-between;
+}
+
+/* Table */
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:35px;
+}
+
+th{
+    background:#2c3e50;
+    color:white;
+    padding:12px;
+    text-align:left;
+}
+
+td{
+    padding:12px;
+    border-bottom:1px solid #ddd;
+}
+
+tr:nth-child(even){
+    background:#f9f9f9;
+}
+
+/* Total section */
+
+.total-section{
+    margin-top:30px;
+    float:right;
+    width:350px;
+    background:#ecf0f1;
+    padding:20px;
+    border-radius:10px;
+}
+
+.total-table td{
+    padding:8px;
+}
+
+.grand{
+    font-size:22px;
+    font-weight:bold;
+    color:#e74c3c;
+    border-top:2px solid #2c3e50;
+}
+
+/* Footer */
+
+.footer{
+    margin-top:100px;
+    text-align:center;
+    font-size:13px;
+    color:#777;
+}
+
+/* Hide buttons when printing */
+
+@media print{
+    .no-print{
+        display:none;
+    }
+}
+
+</style>
+
+</head>
+
+<body>
+
+<!-- Buttons -->
+
+<div class="no-print" style="text-align:center;margin-bottom:20px">
+
+<button onclick="downloadPDF()" style="background:#e74c3c;color:white;padding:10px 25px;border:none;border-radius:5px;font-weight:bold">
+Download PDF
+</button>
+
+<a href="/create_design" style="background:#2c3e50;color:white;padding:10px 25px;border-radius:5px;text-decoration:none;margin-left:10px">
+Back
+</a>
+
+</div>
+
+<div class="invoice-box" id="invoice-content">
+
+
+
+<!-- Header -->
+
+<div class="header">
+
+<div>
+
+<div class="company">Smart Interior</div>
+Interior Design Solutions<br>
+Bangalore, India
+
+</div>
+
+<div class="invoice-title">
+INVOICE
+</div>
+
+</div>
+
+<!-- Customer Details -->
+
+<div class="details">
+
+<div>
+
+<strong>Customer:</strong><br>
+{{ customer }}
+
+</div>
+
+<div>
+
+<strong>Invoice No:</strong> {{ invoice_number }}<br>
+<strong>Date:</strong> {{ date }}
+
+</div>
+
+</div>
+
+<!-- Design Table -->
+
+<table>
+
+<tr>
+<th>#</th>
+<th>Room Type</th>
+<th>Description</th>
+<th>Price</th>
+</tr>
+
+{% for d in designs %}
+
+<tr>
+<td>{{ loop.index }}</td>
+<td>{{ d.room_type }}</td>
+<td>Interior Design Layout</td>
+<td>₹{{ d.cost }}</td>
+</tr>
+
+{% endfor %}
+
+</table>
+
+<!-- Total -->
+
+<div class="total-section">
+
+<table class="total-table">
+
+<tr>
+<td>Subtotal</td>
+<td>₹{{ subtotal }}</td>
+</tr>
+
+<tr>
+<td>GST (18%)</td>
+<td>₹{{ gst }}</td>
+</tr>
+
+<tr class="grand">
+<td>Grand Total</td>
+<td>₹{{ grand_total }}</td>
+</tr>
+
+</table>
+
+</div>
+
+<!-- Footer -->
+
+<div class="footer">
+
+Thank you for choosing Smart Interior.<br>
+This invoice is system generated.
+
+</div>
+
+</div>
+
+<!-- PDF Script -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<script>
+
+function downloadPDF(){
+
+const element = document.getElementById('invoice-content');
+
+const opt = {
+margin:10,
+filename:'Smart_Interior_Invoice.pdf',
+image:{type:'jpeg',quality:0.98},
+html2canvas:{scale:3},
+jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
+};
+
+html2pdf().set(opt).from(element).save();
+
+}
+
+</script>
+
+</body>
+</html>

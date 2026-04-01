@@ -1,0 +1,797 @@
+{% extends 'base.html' %}
+
+{% block title %}Design Room | Smart Interior{% endblock %}
+
+{% block head %}
+<style>
+    .design-container {
+        display: flex;
+        gap: 20px;
+        height: calc(100vh - 150px);
+        min-height: 600px;
+    }
+    
+    .canvas-wrapper {
+        flex: 3;
+        position: relative;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .room-canvas {
+        flex: 1;
+        position: relative;
+        background: #fdfdfd;
+        overflow: hidden;
+        cursor: crosshair;
+        perspective: 1000px;
+    }
+    
+    .floor {
+        position: absolute;
+        bottom: 0;
+        width: 100%;
+        height: 60px;
+        background: #d2b48c;
+        border-top: 2px solid rgba(0,0,0,0.1);
+    }
+    
+    .sidebar {
+        flex: 1;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .catalog-list {
+        flex: 1;
+        overflow-y: auto;
+        padding-right: 5px;
+    }
+    
+    .furniture-item {
+        background: #f8f9fa;
+        border: 1px solid #eee;
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 12px;
+        cursor: grab;
+        text-align: center;
+        transition: all 0.2s;
+    }
+    
+    .furniture-item:hover {
+        border-color: #0d6efd;
+        background: #f0f7ff;
+        transform: translateY(-2px);
+    }
+    
+    .furniture-item img {
+        width: 60px;
+        height: 60px;
+        object-fit: contain;
+        margin-bottom: 8px;
+    }
+    
+    .furniture-item p {
+        margin: 0;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+    
+    .furniture-item small {
+        color: #198754;
+        font-weight: 600;
+    }
+    
+    .canvas-controls {
+        padding: 15px;
+        background: #f8f9fa;
+        border-top: 1px solid #eee;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .three-d {
+        transform-style: preserve-3d;
+        transform: rotateX(20deg) rotateY(-10deg);
+        transition: transform 0.5s;
+    }
+    
+    .placed-furniture {
+        position: absolute;
+        cursor: move;
+        transition: outline 0.1s;
+    }
+    
+    .placed-furniture:hover {
+        outline: 2px solid #0d6efd;
+    }
+
+    /* Chatbot Styles */
+    .chatbot-toggle {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        z-index: 1001;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+    
+    .chatbot-container {
+        position: fixed;
+        bottom: 90px;
+        right: 20px;
+        width: 350px;
+        height: 450px;
+        background: #fff;
+        border-radius: 12px;
+        box-shadow: 0 5px 25px rgba(0,0,0,0.15);
+        display: none;
+        flex-direction: column;
+        z-index: 1001;
+        overflow: hidden;
+    }
+    
+    .chatbot-header {
+        padding: 15px;
+        background: #0d6efd;
+        color: #fff;
+        font-weight: bold;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .chat-messages {
+        flex: 1;
+        padding: 15px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .message {
+        padding: 8px 12px;
+        border-radius: 15px;
+        max-width: 80%;
+        font-size: 0.9rem;
+    }
+    
+    .bot-message {
+        background: #f1f0f0;
+        align-self: flex-start;
+    }
+    
+    .user-message {
+        background: #0d6efd;
+        color: #fff;
+        align-self: flex-end;
+    }
+    
+    .chat-input-area {
+        padding: 10px;
+        border-top: 1px solid #eee;
+        display: flex;
+        gap: 8px;
+    }
+
+    .voice-active {
+        background-color: #dc3545 !important;
+        animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.1); }
+        100% { transform: scale(1); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-3 align-items-center">
+    <div class="col-md-6">
+        <h2 class="fw-bold mb-0">Room Designer</h2>
+    </div>
+    <div class="col-md-6 text-md-end">
+        <div class="badge bg-white text-dark p-2 border shadow-sm me-2">
+            <span class="text-muted small text-uppercase">Total Budget:</span>
+            <span class="fs-5 ms-2" id="totalBudgetDisplay">₹0</span>
+        </div>
+        <button id="voiceBtn" class="btn btn-outline-danger btn-sm" title="Voice Commands (Try: 'add sofa')">
+            🎤 Voice
+        </button>
+    </div>
+</div>
+
+<div class="design-container">
+    <!-- Main Canvas Area -->
+    <div class="canvas-wrapper">
+        <div class="p-3 border-bottom d-flex justify-content-between align-items-center bg-light">
+            <div class="d-flex gap-3 align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                    <label class="small fw-bold">Room:</label>
+                    <select id="roomType" class="form-select form-select-sm" style="width: auto;">
+                        <option value="Bedroom">Bedroom</option>
+                        <option value="Living Room">Living Room</option>
+                        <option value="Kitchen">Kitchen</option>
+                        <option value="Bathroom">Bathroom</option>
+                        <option value="Office">Office</option>
+                    </select>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <label class="small fw-bold">W:</label>
+                    <input type="number" id="roomWidth" value="800" class="form-control form-control-sm" style="width: 70px;">
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <label class="small fw-bold">H:</label>
+                    <input type="number" id="roomHeight" value="500" class="form-control form-control-sm" style="width: 70px;">
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <label class="small fw-bold">Wall:</label>
+                    <input type="color" id="wallColor" value="#fdfdfd" class="form-control form-control-sm border-0 p-0" style="width: 30px; height: 30px;">
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <label class="small fw-bold">Floor:</label>
+                    <input type="color" id="floorColor" value="#d2b48c" class="form-control form-control-sm border-0 p-0" style="width: 30px; height: 30px;">
+                </div>
+            </div>
+            <div class="d-flex gap-2">
+                <button id="arViewBtn" class="btn btn-sm btn-outline-info">
+                    📱 AR View
+                </button>
+                <button id="toggleView" class="btn btn-sm btn-outline-dark">
+                    <span id="viewIcon">🧊</span> <span id="viewText">3D View</span>
+                </button>
+            </div>
+        </div>
+        
+        <div class="room-canvas" id="roomCanvas">
+            <div class="floor" id="floorEl"></div>
+        </div>
+        
+        <div class="canvas-controls">
+            <div class="small text-muted">
+                <span class="me-3">🖱️ <b>Drag</b> to move</span>
+                <span class="me-3">🖱️ <b>Right-click</b> to rotate</span>
+                <span class="me-3">🖱️ <b>Scroll</b> to resize</span>
+                <span>🖱️ <b>Double-click</b> to remove</span>
+            </div>
+            <div class="d-flex gap-2">
+                <button id="exportDesign" class="btn btn-outline-secondary">Export Image</button>
+                <button id="saveDesign" class="btn btn-primary px-4">Save Design</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar Catalog -->
+    <div class="sidebar">
+        <h5 class="fw-bold mb-3">Furniture Catalog</h5>
+        <div class="mb-3">
+            <input type="text" id="catalogSearch" class="form-control form-control-sm" placeholder="Search furniture...">
+        </div>
+        
+        <div class="catalog-list" id="furnitureCatalog">
+            <div class="furniture-item" draggable="true" data-price="5000" data-name="Modern Sofa" data-buylink="https://www.amazon.in/s?k=sofa">
+                <img src="/static/images/Sofa.jpg" alt="Sofa">
+                <p>Modern Sofa</p>
+                <small>₹5,000</small>
+            </div>
+            <div class="furniture-item" draggable="true" data-price="2000" data-name="Modern Chair" data-buylink="https://www.amazon.in/s?k=chair">
+                <img src="/static/images/chair.jpg" alt="Chair">
+                <p>Modern Chair</p>
+                <small>₹2,000</small>
+            </div>
+            <div class="furniture-item" draggable="true" data-price="3500" data-name="Wooden Table" data-buylink="https://www.amazon.in/s?k=table">
+                <img src="/static/images/floor.jpg" alt="Table">
+                <p>Wooden Table</p>
+                <small>₹3,500</small>
+            </div>
+            <div class="furniture-item" draggable="true" data-price="50000" data-name="Queen Bed" data-buylink="https://www.amazon.in/s?k=bed">
+                <img src="/static/images/bedroom.jpg" alt="Bed">
+                <p>Queen Bed</p>
+                <small>₹50,000</small>
+            </div>
+            <div class="furniture-item" draggable="true" data-price="3500" data-name="Chair" data-buylink="https://www.amazon.in/s?k=chair">
+                <img src="/static/images/chair1.jpg" alt="Chair">
+                <p>Chair</p>
+                <small>₹3,500</small>
+            </div>
+            <div class="furniture-item" draggable="true" data-price="50000" data-name="King Bed"  data-buylink="https://www.amazon.in/s?k=bed">
+                <img src="/static/images/king bed.jpg" alt="Bed">
+                <p>King Bed</p>
+                <small>₹50,000</small>
+            </div>
+            <div class="furniture-item" draggable="true" data-price="20000" data-name="Modern Dining Table" data-buylink="https://www.amazon.in/s?k=bed">
+                <img src="/static/images/bmodern-dining-table.jpg" alt="Bed">
+                <p>Modern Dining Table</p>
+                <small>₹20,000</small>
+            </div>
+            <div class="furniture-item" draggable="true" data-price="100000" data-name="Sectional Sofa" data-buylink="https://www.amazon.in/s?k=bed">
+                <img src="/static/images/sectional sofa.png" alt="Bed">
+                <p>Sectional Sofa</p>
+                <small>₹1,00,000</small>
+            </div>
+            <div class="furniture-item" draggable="true" data-price="100000" data-name="TV Unit" data-buylink="https://www.amazon.in/s?k=bed">
+                <img src="/static/images/TV Stand.jpg" alt="Bed">
+                <p>TV Unit / TV Stand</p>
+                <small>₹1,00,000</small>
+            </div>
+            <div class="furniture-item" draggable="true" data-price="100000" data-name="Bookshelf" data-buylink="https://www.amazon.in/s?k=bed">
+                <img src="/static/images/bookshelf.jpg" alt="Bed">
+                <p>Bookshelf</p>
+                <small>₹1,00,000</small>
+            </div>
+            <div class="furniture-item" draggable="true" data-price="100000" data-name="Wall Shelves" data-buylink="https://www.amazon.in/s?k=bed">
+                <img src="/static/images/Wallshelves.jpg" alt="Bed">
+                <p>Wall Shelves</p>
+                <small>₹1,00,000</small>
+            </div>
+        </div>
+
+        <hr>
+        <div class="calculation-path mb-3">
+            <h6 class="fw-bold">Calculation Path</h6>
+            <div id="itemPathList" class="small text-muted" style="max-height: 150px; overflow-y: auto;">
+                <div class="d-flex justify-content-between">
+                    <span>No items added</span>
+                    <span>₹0</span>
+                </div>
+            </div>
+            <div class="d-flex justify-content-between border-top pt-2 mt-2 fw-bold">
+                <span>Grand Total</span>
+                <span id="grandTotalPath">₹0</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chatbot Toggle and Container -->
+<button id="chatbotToggle" class="btn btn-primary chatbot-toggle">
+    💬
+</button>
+
+<div id="chatbotContainer" class="chatbot-container">
+    <div class="chatbot-header">
+        <span>AI Interior Designer</span>
+        <button id="closeChat" class="btn btn-sm btn-link text-white text-decoration-none">×</button>
+    </div>
+    <div id="chatMessages" class="chat-messages">
+        <div class="message bot-message">Hi! How can I help you design your room today? You can ask for themes like "luxury" or "cozy".</div>
+    </div>
+    <div class="chat-input-area">
+        <input type="text" id="chatInput" class="form-control form-control-sm" placeholder="Ask something...">
+        <button id="sendChat" class="btn btn-primary btn-sm">Send</button>
+    </div>
+</div>
+
+<!-- AR Modal Overlay (Mock) -->
+<div id="arOverlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 2000;">
+    <video id="arVideo" autoplay playsinline style="width: 100%; height: 100%; object-fit: cover;"></video>
+    <div id="arCanvas" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%;"></div>
+    <button id="closeAR" class="btn btn-danger" style="position: absolute; top: 20px; right: 20px;">Exit AR</button>
+    <div class="text-white text-center" style="position: absolute; bottom: 20px; width: 100%; pointer-events: none;">
+        <p>AR View Active (Mockup)</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script>
+let totalBudget = 0;
+const roomCanvas = document.getElementById('roomCanvas');
+const totalBudgetDisplay = document.getElementById('totalBudgetDisplay');
+const furnitureCatalog = document.getElementById('furnitureCatalog');
+const itemPathList = document.getElementById('itemPathList');
+const grandTotalPath = document.getElementById('grandTotalPath');
+
+function updateBudget() {
+    const furniture = Array.from(roomCanvas.querySelectorAll('img.placed-furniture'));
+    totalBudget = furniture.reduce((sum, f) => sum + parseInt(f.dataset.price || 0), 0);
+    totalBudgetDisplay.innerText = "₹" + totalBudget.toLocaleString();
+    grandTotalPath.innerText = "₹" + totalBudget.toLocaleString();
+    
+    // Update path list
+    if (furniture.length === 0) {
+        itemPathList.innerHTML = '<div class="d-flex justify-content-between"><span>No items added</span><span>₹0</span></div>';
+    } else {
+        const itemCounts = {};
+        furniture.forEach(f => {
+            const name = f.dataset.name || "Item";
+            const price = parseInt(f.dataset.price || 0);
+            if (!itemCounts[name]) {
+                itemCounts[name] = { count: 0, price: price };
+            }
+            itemCounts[name].count++;
+        });
+
+        itemPathList.innerHTML = Object.entries(itemCounts).map(([name, data]) => `
+            <div class="d-flex justify-content-between">
+                <span>${name} (x${data.count})</span>
+                <span>₹${(data.count * data.price).toLocaleString()}</span>
+            </div>
+        `).join('');
+    }
+}
+
+function addFurnitureEvents(elem) {
+    let offsetX, offsetY, isDragging = false;
+    let rotating = false, startX;
+
+    elem.addEventListener('mousedown', e => {
+        if (e.button === 0) { // Left click
+            isDragging = true;
+            const rect = elem.getBoundingClientRect();
+            offsetX = e.clientX - rect.left;
+            offsetY = e.clientY - rect.top;
+            elem.style.zIndex = 1000;
+        } else if (e.button === 2) { // Right click
+            rotating = true;
+            startX = e.clientX;
+        }
+    });
+
+    document.addEventListener('mousemove', e => {
+        if (isDragging) {
+            const canvasRect = roomCanvas.getBoundingClientRect();
+            let x = e.clientX - canvasRect.left - offsetX;
+            let y = e.clientY - canvasRect.top - offsetY;
+            x = Math.max(0, Math.min(x, canvasRect.width - elem.offsetWidth));
+            y = Math.max(0, Math.min(y, canvasRect.height - elem.offsetHeight));
+            elem.style.left = x + 'px';
+            elem.style.top = y + 'px';
+        }
+        if (rotating) {
+            const delta = e.clientX - startX;
+            const currentRotation = parseFloat(elem.style.transform.replace('rotate(','').replace('deg)','')) || 0;
+            elem.style.transform = `rotate(${currentRotation + delta}deg)`;
+            startX = e.clientX;
+        }
+    });
+
+    document.addEventListener('mouseup', () => {
+        if (isDragging) elem.style.zIndex = '';
+        isDragging = false;
+        rotating = false;
+    });
+
+    elem.addEventListener('dblclick', () => {
+        roomCanvas.removeChild(elem);
+        updateBudget();
+    });
+
+    elem.addEventListener('wheel', e => {
+        e.preventDefault();
+        let width = parseInt(elem.style.width);
+        let height = parseInt(elem.style.height);
+        if (e.deltaY < 0) { width += 5; height += 5; } 
+        else { width = Math.max(30, width - 5); height = Math.max(30, height - 5); }
+        elem.style.width = width + 'px';
+        elem.style.height = height + 'px';
+    });
+
+    elem.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+// Drag & Drop
+document.querySelectorAll('.furniture-item').forEach(item => {
+    item.addEventListener('dragstart', e => {
+        e.dataTransfer.setData('text/plain', JSON.stringify({
+            name: item.dataset.name,
+            price: parseInt(item.dataset.price || 0),
+            img: item.querySelector('img').src,
+            buylink: item.dataset.buylink
+        }));
+    });
+});
+
+roomCanvas.addEventListener('dragover', e => e.preventDefault());
+roomCanvas.addEventListener('drop', e => {
+    e.preventDefault();
+    const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+    const rect = roomCanvas.getBoundingClientRect();
+
+    const elem = document.createElement('img');
+    elem.src = data.img;
+    elem.className = 'placed-furniture';
+    elem.style.left = (e.clientX - rect.left - 40) + 'px';
+    elem.style.top = (e.clientY - rect.top - 40) + 'px';
+    elem.style.width = '80px';
+    elem.style.height = '80px';
+    elem.style.transform = 'rotate(0deg)';
+    elem.dataset.price = data.price;
+    elem.dataset.buyLink = data.buylink;
+    elem.dataset.name = data.name;
+
+    roomCanvas.appendChild(elem);
+    updateBudget();
+    addFurnitureEvents(elem);
+});
+
+// --- NEW FEATURES: CHATBOT, VOICE, AR ---
+
+// Chatbot Logic
+const chatbotToggle = document.getElementById('chatbotToggle');
+const chatbotContainer = document.getElementById('chatbotContainer');
+const closeChat = document.getElementById('closeChat');
+const chatInput = document.getElementById('chatInput');
+const sendChat = document.getElementById('sendChat');
+const chatMessages = document.getElementById('chatMessages');
+
+chatbotToggle.onclick = () => chatbotContainer.style.display = 'flex';
+closeChat.onclick = () => chatbotContainer.style.display = 'none';
+
+function addMessage(text, isBot = true) {
+    const msg = document.createElement('div');
+    msg.className = `message ${isBot ? 'bot-message' : 'user-message'}`;
+    msg.innerText = text;
+    chatMessages.appendChild(msg);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+sendChat.onclick = async () => {
+    const message = chatInput.value.trim();
+    if (!message) return;
+    
+    addMessage(message, false);
+    chatInput.value = '';
+
+    try {
+        const res = await fetch('/chatbot', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message })
+        });
+        const data = await res.json();
+        addMessage(data.response);
+        
+        if (data.suggestions && data.suggestions.length > 0) {
+            highlightSuggestions(data.suggestions);
+        }
+    } catch (e) {
+        addMessage("Sorry, I'm having trouble connecting right now.");
+    }
+};
+
+function highlightSuggestions(names) {
+    document.querySelectorAll('.furniture-item').forEach(item => {
+        if (names.includes(item.dataset.name)) {
+            item.style.borderColor = '#0d6efd';
+            item.style.boxShadow = '0 0 10px rgba(13, 110, 253, 0.3)';
+            setTimeout(() => {
+                item.style.borderColor = '';
+                item.style.boxShadow = '';
+            }, 5000);
+        }
+    });
+}
+
+chatInput.onkeypress = (e) => { if (e.key === 'Enter') sendChat.click(); };
+
+// Voice Commands
+const voiceBtn = document.getElementById('voiceBtn');
+if ('webkitSpeechRecognition' in window) {
+    const recognition = new webkitSpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.lang = 'en-US';
+
+    recognition.onstart = () => voiceBtn.classList.add('voice-active');
+    recognition.onend = () => voiceBtn.classList.remove('voice-active');
+
+    recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript.toLowerCase();
+        console.log("Voice Command:", transcript);
+        addMessage("Voice: " + transcript, false);
+        handleVoiceCommand(transcript);
+    };
+
+    voiceBtn.onclick = () => recognition.start();
+} else {
+    voiceBtn.style.display = 'none';
+}
+
+function handleVoiceCommand(cmd) {
+    if (cmd.includes('add')) {
+        const items = document.querySelectorAll('.furniture-item');
+        let found = false;
+        items.forEach(item => {
+            const name = item.dataset.name.toLowerCase();
+            // Check for keyword matches (e.g., "sofa" in "Modern Sofa")
+            if (cmd.includes(name.split(' ').pop()) || cmd.includes(name.split(' ')[0])) {
+                const img = item.querySelector('img').src;
+                const price = item.dataset.price;
+                const buylink = item.dataset.buylink;
+                const itemName = item.dataset.name;
+                
+                const elem = document.createElement('img');
+                elem.src = img;
+                elem.className = 'placed-furniture';
+                elem.style.left = (Math.random() * 200 + 100) + 'px';
+                elem.style.top = (Math.random() * 200 + 100) + 'px';
+                elem.style.width = '80px';
+                elem.style.height = '80px';
+                elem.dataset.price = price;
+                elem.dataset.buyLink = buylink;
+                elem.dataset.name = itemName;
+                roomCanvas.appendChild(elem);
+                addFurnitureEvents(elem);
+                updateBudget();
+                addMessage("Added " + itemName + " to your design!");
+                found = true;
+            }
+        });
+        if (!found) addMessage("I couldn't find that item in the catalog.");
+    } else if (cmd.includes('luxury') || cmd.includes('cozy') || cmd.includes('minimalist')) {
+        chatInput.value = cmd;
+        sendChat.click();
+    }
+}
+
+// AR View Logic (Mock)
+const arViewBtn = document.getElementById('arViewBtn');
+const arOverlay = document.getElementById('arOverlay');
+const arVideo = document.getElementById('arVideo');
+const arCanvas = document.getElementById('arCanvas');
+const closeAR = document.getElementById('closeAR');
+
+arViewBtn.onclick = async () => {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        arVideo.srcObject = stream;
+        arOverlay.style.display = 'block';
+        
+        arCanvas.innerHTML = '';
+        document.querySelectorAll('.placed-furniture').forEach(f => {
+            const clone = f.cloneNode(true);
+            clone.style.position = 'absolute';
+            clone.style.left = '50%';
+            clone.style.top = '50%';
+            clone.style.transform = 'translate(-50%, -50%) ' + (f.style.transform || '');
+            clone.style.width = '150px';
+            clone.style.height = '150px';
+            arCanvas.appendChild(clone);
+        });
+    } catch (e) {
+        alert("Camera access is required for AR view.");
+    }
+};
+
+closeAR.onclick = () => {
+    const stream = arVideo.srcObject;
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+    }
+    arOverlay.style.display = 'none';
+};
+
+// Controls
+document.getElementById('wallColor').addEventListener('input', e => {
+    roomCanvas.style.background = e.target.value;
+});
+
+document.getElementById('floorColor').addEventListener('input', e => {
+    document.getElementById('floorEl').style.background = e.target.value;
+});
+
+const toggleViewBtn = document.getElementById('toggleView');
+toggleViewBtn.addEventListener('click', () => {
+    roomCanvas.classList.toggle('three-d');
+    const is3D = roomCanvas.classList.contains('three-d');
+    document.getElementById('viewText').innerText = is3D ? "2D View" : "3D View";
+    document.getElementById('viewIcon').innerText = is3D ? "🖼️" : "🧊";
+});
+
+// Catalog Search
+document.getElementById('catalogSearch').addEventListener('input', e => {
+    const term = e.target.value.toLowerCase();
+    document.querySelectorAll('.furniture-item').forEach(item => {
+        const name = item.dataset.name.toLowerCase();
+        item.style.display = name.includes(term) ? "" : "none";
+    });
+});
+
+// Save & Export
+function saveDesign() {
+    const roomType = document.getElementById("roomType").value;
+    const wallColor = document.getElementById("wallColor").value;
+    const floorColor = document.getElementById("floorColor").value;
+
+    const furniture = Array.from(roomCanvas.querySelectorAll('img.placed-furniture')).map(f => ({
+        src: f.src,
+        left: f.style.left,
+        top: f.style.top,
+        width: f.style.width,
+        height: f.style.height,
+        rotation: f.style.transform,
+        price: parseInt(f.dataset.price || 0),
+        buyLink: f.dataset.buyLink || '',
+        name: f.dataset.name || 'Item'
+    }));
+
+    html2canvas(roomCanvas, { useCORS: true, backgroundColor: wallColor }).then(canvas => {
+        const imageData = canvas.toDataURL("image/png");
+
+        const designData = {
+            roomType,
+            wallColor,
+            floorColor,
+            totalBudget,
+            image: imageData,
+            furniture
+        };
+
+        fetch("/save", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(designData)
+        })
+        .then(res => res.json())
+        .then(data => {
+            if(data.success){
+                alert("Design saved successfully!");
+                window.location.href = "/my_designs";
+            } else {
+                alert("Failed to save: " + data.error);
+            }
+        });
+    });
+}
+
+document.getElementById("saveDesign").addEventListener("click", saveDesign);
+
+document.getElementById('exportDesign').addEventListener('click', () => {
+    html2canvas(roomCanvas, { useCORS: true }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = `my_design_${Date.now()}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+    });
+});
+
+// Load Existing
+const designData = {{ design_data | tojson | safe }};
+if (designData) {
+    document.getElementById('roomType').value = designData.roomType || 'Bedroom';
+    document.getElementById('wallColor').value = designData.wallColor || '#fdfdfd';
+    document.getElementById('floorColor').value = designData.floorColor || '#d2b48c';
+    roomCanvas.style.background = designData.wallColor || '#fdfdfd';
+    document.getElementById('floorEl').style.background = designData.floorColor || '#d2b48c';
+
+    (designData.furniture || []).forEach(f => {
+        const elem = document.createElement('img');
+        elem.src = f.src;
+        elem.className = 'placed-furniture';
+        elem.style.position = 'absolute';
+        elem.style.left = f.left;
+        elem.style.top = f.top;
+        elem.style.width = f.width;
+        elem.style.height = f.height;
+        elem.style.transform = f.rotation;
+        elem.dataset.price = f.price || 0;
+        elem.dataset.buyLink = f.buyLink || '';
+        elem.dataset.name = f.name || 'Item';
+        roomCanvas.appendChild(elem);
+        addFurnitureEvents(elem);
+    });
+    updateBudget();
+}
+</script>
+{% endblock %}

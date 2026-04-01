@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Invoice History{% endblock %}
+
+{% block content %}
+
+<div class="card p-4">
+
+<h3 class="mb-4">Invoice History</h3>
+
+{% if invoices %}
+
+<table class="table table-bordered">
+
+<thead class="table-dark">
+<tr>
+<th>Invoice No</th>
+<th>Date</th>
+<th>Subtotal</th>
+<th>GST (18%)</th>
+<th>Grand Total</th>
+</tr>
+</thead>
+
+<tbody>
+
+{% for inv in invoices %}
+
+<tr>
+<td>{{ inv.invoice_number }}</td>
+<td>{{ inv.date }}</td>
+<td>₹{{ inv.subtotal }}</td>
+<td>₹{{ inv.gst }}</td>
+<td><b>₹{{ inv.grand_total }}</b></td>
+</tr>
+
+{% endfor %}
+
+</tbody>
+
+</table>
+
+{% else %}
+
+<div class="text-center text-muted">
+No invoices generated yet.
+</div>
+
+{% endif %}
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block title %}Profile | Smart Interior{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card p-4 mb-4 border-0 shadow-sm">
+            <h3 class="fw-bold mb-4 border-bottom pb-2">User Information</h3>
+            <div class="mb-3">
+                <label class="small text-muted fw-bold text-uppercase">Full Name</label>
+                <p class="fs-5 mb-0">{{ user_info['name'] }}</p>
+            </div>
+            <div class="mb-3">
+                <label class="small text-muted fw-bold text-uppercase">Email Address</label>
+                <p class="fs-5 mb-0">{{ user_info['email'] }}</p>
+            </div>
+        </div>
+
+        <div class="card p-4 border-0 shadow-sm">
+            <h3 class="fw-bold mb-4 border-bottom pb-2">Change Password</h3>
+            
+            {% if message %}
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endif %}
+            
+            {% if error %}
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                {{ error }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endif %}
+
+            <form method="POST" action="/profile">
+                <div class="mb-3">
+                    <label for="old_password" class="form-label">Current Password</label>
+                    <input type="password" class="form-control" id="old_password" name="old_password" required>
+                </div>
+                <div class="mb-4">
+                    <label for="new_password" class="form-label">New Password</label>
+                    <input type="password" class="form-control" id="new_password" name="new_password" required>
+                </div>
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-primary py-2">Update Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+
+</body>
+</html>

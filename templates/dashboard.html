@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard | Smart Interior{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12 mb-4">
+        <div class="card p-4 bg-white border-0">
+            <h2 class="fw-bold mb-1">Welcome, {{ user }} 👋</h2>
+            <p class="text-muted mb-0">Design, visualize, and manage your interior layouts easily.</p>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card p-3 h-100 border-0">
+            <h6 class="text-muted text-uppercase small fw-bold">Total Designs</h6>
+            <h3 class="mb-0 fw-bold">{{ designs|length if designs else 0 }}</h3>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3 h-100 border-0">
+            <h6 class="text-muted text-uppercase small fw-bold">Rooms Designed</h6>
+            <h3 class="mb-0 fw-bold">5+</h3>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3 h-100 border-0">
+            <h6 class="text-muted text-uppercase small fw-bold">3D View</h6>
+            <h3 class="mb-0 fw-bold text-success">Enabled</h3>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3 h-100 border-0">
+            <h6 class="text-muted text-uppercase small fw-bold">Account Status</h6>
+            <h3 class="mb-0 fw-bold text-primary">Active</h3>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card p-4 h-100 border-0">
+            <h4 class="fw-bold mb-4">Quick Actions</h4>
+            <div class="d-grid gap-3">
+                <a href="{{ url_for('create_design') }}" class="btn btn-primary btn-lg d-flex align-items-center justify-content-center py-3">
+                    <span class="fs-4 me-2">➕</span> Create New Design
+                </a>
+                <a href="{{ url_for('my_designs') }}" class="btn btn-dark btn-lg d-flex align-items-center justify-content-center py-3">
+                    <span class="fs-4 me-2">📁</span> View My Designs
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card p-4 h-100 border-0">
+            <h4 class="fw-bold mb-4">Recent Activity</h4>
+            {% if recent_activity %}
+                <div class="list-group list-group-flush">
+                {% for a in recent_activity %}
+                    <div class="list-group-item px-0 border-0 border-bottom">
+                        <div class="d-flex w-100 justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1 fw-bold">{{ a[0] }} Design</h6>
+                                <p class="mb-0 text-muted small">Total Cost: ₹{{ a[1] }}</p>
+                            </div>
+                            <small class="text-muted">{{ a[2] }}</small>
+                        </div>
+                    </div>
+                {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-4">
+                    <p class="text-muted mb-0">No recent activity yet.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

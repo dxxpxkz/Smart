@@ -1,0 +1,18 @@
+{
+  "roomType": "Bedroom",
+  "roomWidth": "5",
+  "roomHeight": "4",
+  "wallColor": "#f5f5f5",
+  "floorColor": "#d2b48c",
+  "furniture": [
+    {
+      "src": "http://127.0.0.1:5000/static/images/floor.jpg",
+      "left": "635.012px",
+      "top": "257.324px",
+      "width": "145px",
+      "height": "145px",
+      "rotation": "rotate(0deg)"
+    }
+  ],
+  "totalCost": 3000
+}

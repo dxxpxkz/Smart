@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+
+{% block title %}My Designs | Smart Interior{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="fw-bold mb-0">My Saved Designs</h2>
+    <div class="d-flex align-items-center gap-3">
+        <div class="bg-primary text-white px-3 py-2 rounded-3 shadow-sm text-end">
+            <span class="small text-uppercase fw-bold opacity-75">Grand Total</span>
+            <h5 class="mb-0 fw-bold" id="grandTotal">₹0</h5>
+        </div>
+        <a href="/grand_invoice" class="btn btn-danger shadow-sm fw-bold">
+            📄 Grand Invoice
+        </a>
+    </div>
+</div>
+
+<div class="card p-3 mb-4 border-0 shadow-sm">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-bold text-muted">Search Designs</label>
+            <input type="text" class="form-control" id="searchInput" placeholder="Search by room type...">
+        </div>
+        <div class="col-md-5">
+            <label class="form-label small fw-bold text-muted">Filter by Room Type</label>
+            <select class="form-select" id="filterRoom">
+                <option value="all">All Room Types</option>
+                <option value="Bedroom">Bedroom</option>
+                <option value="Living Room">Living Room</option>
+                <option value="Kitchen">Kitchen</option>
+                <option value="Bathroom">Bathroom</option>
+                <option value="Office">Office</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <a href="{{ url_for('create_design') }}" class="btn btn-outline-primary w-100">
+                New Design
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4" id="designGrid">
+{% for d in designs %}
+<div class="col-md-4 col-lg-3 card-container" data-id="{{ d[0] }}" data-room="{{ d[1] }}">
+    <div class="card h-100 border-0 shadow-sm overflow-hidden">
+
+        {% if d[2] %}
+        <img src="{{ url_for('static', filename='saved_designs/' + d[2]) }}"
+             class="card-img-top" style="height:180px;object-fit:cover;">
+        {% else %}
+        <div class="bg-light d-flex align-items-center justify-content-center"
+             style="height:180px;font-size:40px;">🖼️</div>
+        {% endif %}
+
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <h5 class="card-title mb-0 fw-bold">{{ d[1] }}</h5>
+                <span class="badge bg-light text-dark">₹{{ d[3]|int }}</span>
+            </div>
+
+            <div class="d-grid gap-2">
+                <a href="https://www.amazon.in/s?k={{ d[1] }}+furniture"
+                   target="_blank"
+                   class="btn btn-warning btn-sm fw-bold">
+                    🛒 Buy Furniture
+                </a>
+
+                <div class="btn-group">
+                    <button class="btn btn-outline-dark btn-sm"
+                            onclick="viewDesign({{ d[0] }})">
+                        Edit
+                    </button>
+                    <button class="btn btn-outline-danger btn-sm"
+                            onclick="deleteDesign({{ d[0] }})">
+                        Delete
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+{% if designs|length == 0 %}
+<div class="col-12 text-center py-5">
+    <div class="display-1 text-muted mb-3">📁</div>
+    <h4 class="text-muted">No designs saved yet.</h4>
+    <a href="{{ url_for('create_design') }}" class="btn btn-primary mt-3">
+        Start Designing
+    </a>
+</div>
+{% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const searchInput = document.getElementById("searchInput");
+const filterRoom = document.getElementById("filterRoom");
+const grandTotal = document.getElementById("grandTotal");
+
+function updateGrandTotal() {
+    let total = 0;
+    document.querySelectorAll(".card-container").forEach(container => {
+        if (container.style.display !== "none") {
+            const price = container.querySelector(".badge").innerText;
+            total += parseInt(price.replace(/\D/g,'')) || 0;
+        }
+    });
+    grandTotal.innerText = "₹" + total.toLocaleString();
+}
+
+function filterCards() {
+    const search = searchInput.value.toLowerCase();
+    const filter = filterRoom.value.toLowerCase();
+
+    document.querySelectorAll(".card-container").forEach(container => {
+        const room = container.dataset.room.toLowerCase();
+        const show = (filter === "all" || room === filter) && room.includes(search);
+        container.style.display = show ? "" : "none";
+    });
+
+    updateGrandTotal();
+}
+
+searchInput.addEventListener("input", filterCards);
+filterRoom.addEventListener("change", filterCards);
+updateGrandTotal();
+
+function viewDesign(id) {
+    window.location.href = `/create_design?id=${id}`;
+}
+
+function deleteDesign(id) {
+    if (!confirm("Delete this design?")) return;
+
+    fetch(`/delete_design/${id}`, { method: "POST" })
+        .then(r => r.json())
+        .then(d => {
+            if (d.success) {
+                document.querySelector(`[data-id='${id}']`).remove();
+                updateGrandTotal();
+            } else {
+                alert("Delete failed");
+            }
+        });
+}
+</script>
+{% endblock %}
